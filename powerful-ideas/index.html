@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>BUS 11 Powerful Ideas &amp; Skills Game</title>
+<style>
+  :root { --navy:#1B2A49; --gold:#C8972B; --lgold:#E4B94A; --muted:#5B6475; --bg:#F5F7FA; --border:#8A9AB5; --tint:#F6EFD9; --red:#B3261E; --green:#1E7A46; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--navy); font: 18px/1.45 Calibri, "Segoe UI", Helvetica, Arial, sans-serif; }
+  header { position: sticky; top: 0; z-index: 3; background: var(--navy); color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  header .t { font: 700 16px Arial, Helvetica, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .clock { font: 700 24px Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; color: var(--lgold); }
+  header .clock.warn { background: var(--red); color: #fff; border-radius: 8px; padding: 1px 10px; }
+  #offline { display: none; background: var(--gold); text-align: center; font-size: 15px; padding: 6px 10px; }
+  #offline.on { display: block; }
+  main { max-width: 600px; margin: 0 auto; padding: 14px 16px 60px; }
+  h1 { font: 700 26px/1.15 Arial, Helvetica, sans-serif; margin: 6px 0 8px; }
+  h2 { font: 700 19px Arial, Helvetica, sans-serif; margin: 20px 0 6px; }
+  p { margin: 8px 0; }
+  .muted { color: var(--muted); }
+  .card { background: #fff; border: 1px solid #DCE2EB; border-radius: 12px; padding: 10px 16px; margin: 12px 0; }
+  .tw { overflow-x: auto; margin: 8px 0; }
+  table.pay { border-collapse: collapse; width: 100%; font-size: 15px; }
+  table.pay th { font: 700 13px/1.2 Arial, sans-serif; text-align: right; padding: 5px 6px; border-bottom: 2px solid var(--navy); vertical-align: bottom; }
+  table.pay td { text-align: right; padding: 5px 6px; border-bottom: 1px solid #DCE2EB; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.pay th:first-child, table.pay td:first-child { text-align: left; padding-left: 0; }
+  .ask { font-weight: 700; font-size: 20px; background: var(--tint); border-radius: 8px; padding: 10px 12px; }
+  .idea { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid #C5CCD8; border-radius: 10px; background: #fff; padding: 10px 12px; margin: 7px 0; cursor: pointer; font-size: 17px; line-height: 1.3; }
+  .idea input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--navy); }
+  .idea.on { border-color: var(--navy); background: #E9EEF6; font-weight: 700; }
+  textarea, input[type=text] { width: 100%; font: 18px/1.4 Calibri, "Segoe UI", sans-serif; padding: 12px; border: 2px solid var(--border); border-radius: 10px; color: var(--navy); background: #fff; }
+  textarea { min-height: 150px; resize: vertical; }
+  .count { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--muted); margin-top: 4px; }
+  button { font: 700 19px Arial, Helvetica, sans-serif; min-height: 54px; width: 100%; border-radius: 10px; border: 1.5px solid var(--gold); background: var(--gold); color: var(--navy); padding: 10px 14px; cursor: pointer; margin-top: 10px; }
+  button.plain { background: #fff; border-color: var(--navy); font-weight: 400; font-size: 17px; min-height: 46px; }
+  button.done { background: var(--green); border-color: var(--green); color: #fff; }
+  .msg { color: var(--red); min-height: 1.4em; margin: 8px 0 0; }
+  .score { text-align: center; background: var(--tint); border-radius: 12px; padding: 16px; margin: 14px 0; }
+  .score .big { font: 700 52px/1 Arial, Helvetica, sans-serif; }
+  .reason { font-size: 20px; font-style: italic; text-align: center; margin: 14px 6px; }
+</style>
+</head>
+<body>
+<header><span class="t" id="head">Powerful Ideas &amp; Skills Game</span><span class="clock" id="clock"></span></header>
+<div id="offline">Reconnecting…</div>
+<main id="app"><p class="muted">Connecting…</p></main>
+<script type="module">
+import { SETTINGS, IDEAS, cardById, cardHtml, ideaById } from "./cards.js";
+import { connect, randomId } from "./net.js";
+
+const params = new URLSearchParams(location.search);
+const app = document.getElementById("app"), clock = document.getElementById("clock"), head = document.getElementById("head");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const S = { ready: false, g: null, tid: null, meta: null, team: undefined, scores: null, offset: 0, msg: "", clash: null, joining: false };
+// The answer being typed on this phone. Kept apart from S so a redraw never wipes it.
+let D = { round: 0, idea: null, text: "", sent: false, saved: true, failed: false };
+let net = null, stops = [], teamStop = null, drawn = "";
+const now = () => Date.now() + S.offset;
+const isOpen = () => S.meta && S.meta.status === "open" && now() < S.meta.endsAt;
+
+start();
+async function start() {
+  try { net = await connect(); }
+  catch { app.innerHTML = `<h1>Can't connect</h1><p>Check your connection and reload the page.</p>`; return; }
+  let t = null;
+  net.onConnection((ok) => {
+    clearTimeout(t);
+    if (ok) { document.getElementById("offline").classList.remove("on"); if (!D.saved) save(); }
+    else t = setTimeout(() => document.getElementById("offline").classList.add("on"), 2500);
+  });
+  net.onOffset((ms) => { S.offset = ms; });
+  const fixed = params.get("g");
+  if (fixed) useGame(fixed); else net.on("current", (g) => useGame(g || null));
+  setInterval(second, 250);
+}
+
+function useGame(g) {
+  if (S.ready && g === S.g) return;
+  stops.forEach((f) => f()); stops = [];
+  if (teamStop) { teamStop(); teamStop = null; }
+  Object.assign(S, { ready: true, g, tid: null, meta: null, team: undefined, scores: null, msg: "", clash: null });
+  D = { round: 0, idea: null, text: "", sent: false, saved: true, failed: false };
+  if (!g) return draw();
+  stops.push(net.on(`games/${g}/meta`, (v) => { S.meta = v; newRound(); draw(); }));
+  stops.push(net.on(`games/${g}/scores`, (v) => { S.scores = v; draw(); }));
+  const saved = store.get(`bus11ww:${g}:tid`);
+  if (saved) listenTeam(saved);
+  draw();
+}
+function listenTeam(tid) {
+  if (teamStop) teamStop();
+  S.tid = tid; S.team = undefined;
+  teamStop = net.on(`games/${S.g}/teams/${tid}`, (v) => { S.team = v; draw(); });
+  D.round = 0; newRound();
+}
+// When a round starts (or this phone reloads mid-round), pick up whatever is already saved.
+async function newRound() {
+  const n = S.meta && S.meta.round;
+  if (!n || !S.tid || D.round === n) return;
+  D = { round: n, idea: null, text: "", sent: false, saved: true, failed: false };
+  const g = S.g;
+  try {
+    const v = await net.get(`games/${g}/answers/${n}/${S.tid}`);
+    if (v && D.round === n && g === S.g && !D.text && !D.idea) { D.idea = v.idea || null; D.text = v.text || ""; D.sent = !!v.sent; drawn = ""; draw(); }
+  } catch {}
+}
+
+async function join(raw) {
+  if (S.joining) return;
+  const name = raw.replace(/\s+/g, " ").trim().slice(0, 24);
+  if (name.length < 2) { S.msg = "Pick a team name first."; return draw(); }
+  S.joining = true; S.msg = ""; draw();
+  try {
+    const teams = (await net.get(`games/${S.g}/teams`)) || {};
+    const same = Object.entries(teams).find(([, t]) => t.name.toLowerCase() === name.toLowerCase());
+    if (same) { S.clash = { tid: same[0], name: same[1].name }; }
+    else {
+      const tid = "t" + randomId(8);
+      await net.set(`games/${S.g}/teams/${tid}`, { name, at: Date.now() });
+      store.set(`bus11ww:${S.g}:tid`, tid); listenTeam(tid);
+    }
+  } catch { S.msg = "That didn't go through. Try again."; }
+  S.joining = false; drawn = ""; draw();
+}
+
+let saveTimer = null;
+function changed() { D.sent = false; D.saved = false; clearTimeout(saveTimer); saveTimer = setTimeout(save, 900); status(); }
+async function save() {
+  clearTimeout(saveTimer);
+  if (!S.tid || !D.round) return;
+  const snap = JSON.stringify([D.round, D.idea, D.text, D.sent]);
+  const r = D.round;
+  try {
+    await net.set(`games/${S.g}/answers/${r}/${S.tid}`, { idea: D.idea || "", text: D.text.slice(0, SETTINGS.maxChars), sent: D.sent, at: Date.now() });
+    if (snap === JSON.stringify([D.round, D.idea, D.text, D.sent])) { D.saved = true; D.failed = false; }
+  } catch { D.failed = true; }
+  status();
+}
+
+let flushed = 0;
+function second() {
+  const m = S.meta;
+  if (m && m.status === "open" && S.team) {
+    const left = Math.max(0, Math.ceil((m.endsAt - now()) / 1000));
+    clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    clock.classList.toggle("warn", left <= SETTINGS.warn);
+    if (left === 0 && flushed !== m.round) { flushed = m.round; if (!D.saved) save(); draw(); }
+  } else if (clock.textContent) { clock.textContent = ""; clock.classList.remove("warn"); }
+  if (m && m.status === "open" && now() < m.endsAt) flushed = 0;
+}
+
+function status() {
+  const el = document.getElementById("st"); if (!el) return;
+  el.textContent = D.failed ? "Not saved yet. Trying again…" : D.saved ? (D.text || D.idea ? "Saved" : "") : "Saving…";
+  const c = document.getElementById("cc"); if (c) c.textContent = `${D.text.length} / ${SETTINGS.maxChars}`;
+  const b = document.getElementById("send"); if (b) { b.textContent = D.sent ? "Submitted ✓ (you can still edit)" : "Submit"; b.classList.toggle("done", D.sent); }
+}
+
+function screen() {
+  if (!S.ready) return ["wait", `<p class="muted">Connecting…</p>`];
+  if (!S.g) return ["none", `<h1>No game yet</h1><p class="muted">This page will update when the game opens.</p>`];
+  if (!S.meta) return ["wait2", `<p class="muted">Loading…</p>`];
+  if (!S.tid || S.team === null) {
+    if (S.clash) return ["clash" + S.clash.tid, `<h1>${esc(S.clash.name)} is taken</h1><p>Is that your team, on a different phone?</p><button data-a="rejoin">Yes, that's us</button><button class="plain" data-a="other">No, pick another name</button>`];
+    return ["join" + S.msg + S.joining + (S.team === null), `<h1>Pick a team name</h1><p>One phone per team. No real names, please.</p>${S.team === null && S.tid ? `<p class="muted">Your team was removed from the game. Pick a new name to come back in.</p>` : ""}<input type="text" id="nm" maxlength="24" autocomplete="off" placeholder="Team name"><button data-a="join" ${S.joining ? "disabled" : ""}>Join</button><p class="msg">${esc(S.msg)}</p>`];
+  }
+  if (S.team === undefined) return ["wait3", `<p class="muted">Loading…</p>`];
+  const m = S.meta, n = m.round || 0, card = cardById(m.cardId);
+  if (m.status === "lobby" || !n || !card) return ["lobby", `<h1>You're in, ${esc(S.team.name)}</h1><p>Watch the board. The first decision will show up here.</p>`];
+  if (m.status === "open" && isOpen()) {
+    return ["open" + n, `<h1>${esc(card.title)}</h1><div class="card">${cardHtml(card)}</div>
+      <h2>Which powerful idea applies most?</h2>${IDEAS.map((i) => `<label class="idea${D.idea === i.id ? " on" : ""}"><input type="radio" name="idea" value="${i.id}" ${D.idea === i.id ? "checked" : ""}><span>${esc(i.text)}</span></label>`).join("")}
+      <h2>Your answer</h2><p class="muted" style="margin-top:0">Up to 5 sentences. Longer isn't better.</p>
+      <textarea id="tx" maxlength="${SETTINGS.maxChars}" placeholder="What would you do, and why?">${esc(D.text)}</textarea>
+      <div class="count"><span id="st"></span><span id="cc"></span></div>
+      <button id="send" data-a="send">Submit</button><p class="msg" id="mm"></p>`];
+  }
+  const rev = m.revealed && m.revealed[n], sc = S.scores && S.scores[n];
+  if (rev && sc && sc.status === "done") {
+    const me = sc.teams && sc.teams[S.tid];
+    if (!me) return ["rev0" + n, `<h1>${esc(card.title)}</h1><p class="muted">Your team joined after this round.</p>`];
+    const total = totalFor(S.tid);
+    const idea = ideaById(D.idea);
+    return ["rev" + n + m.status + total, `<h1>${esc(card.title)}</h1><div class="score"><div class="muted">This round</div><div class="big">${me.idea + me.answer}</div><div>Powerful idea ${me.idea} of 2 · Answer ${me.answer} of 5</div></div><p class="reason">“${esc(me.reason)}”</p>${idea ? `<p class="muted">You picked: ${esc(idea.text)}</p>` : ""}<p style="text-align:center"><b>Total so far: ${total}</b></p>`];
+  }
+  if (rev && sc && sc.status === "skipped") return ["skip" + n, `<h1>No points this round</h1><p class="muted">Watch the board for the next one.</p>`];
+  return ["locked" + n, `<h1>Time's up</h1><p>The judge is deliberating. Watch the board.</p>${D.text ? `<div class="card"><p class="muted">Your answer</p><p>${esc(D.text)}</p></div>` : ""}`];
+}
+function totalFor(tid) {
+  let t = 0;
+  for (const [n, sc] of Object.entries(S.scores || {})) if (S.meta.revealed && S.meta.revealed[n] && sc && sc.status === "done" && sc.teams && sc.teams[tid]) t += sc.teams[tid].idea + sc.teams[tid].answer;
+  return t;
+}
+// Redraw only when the screen really changes, so typing is never interrupted.
+function draw() {
+  head.textContent = S.team ? S.team.name : "Powerful Ideas & Skills Game";
+  const [key, html] = screen();
+  if (key === drawn) return;
+  drawn = key; app.innerHTML = html; window.scrollTo(0, 0); status();
+}
+
+app.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+  if (a === "join") join(document.getElementById("nm").value);
+  if (a === "rejoin") { store.set(`bus11ww:${S.g}:tid`, S.clash.tid); const t = S.clash.tid; S.clash = null; listenTeam(t); draw(); }
+  if (a === "other") { S.clash = null; draw(); }
+  if (a === "send") {
+    const mm = document.getElementById("mm");
+    if (!D.idea) { mm.textContent = "Pick a powerful idea first."; return; }
+    if (D.text.trim().length < 3) { mm.textContent = "Write an answer first."; return; }
+    mm.textContent = ""; D.sent = true; D.saved = false; status(); save();
+  }
+});
+app.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "nm") join(e.target.value); });
+app.addEventListener("input", (e) => {
+  if (e.target.id === "tx") { D.text = e.target.value; changed(); }
+  if (e.target.name === "idea") { D.idea = e.target.value; document.querySelectorAll(".idea").forEach((l) => l.classList.toggle("on", l.querySelector("input").checked)); changed(); }
+});
+</script>
+</body>
+</html>

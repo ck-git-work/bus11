@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Powerful Ideas &amp; Skills Game: scoreboard</title>
+<style>
+  :root { --navy:#1B2A49; --gold:#C8972B; --lgold:#E4B94A; --muted:#5B6475; --panel:#F3F6FA; --border:#8A9AB5; --tint:#F6EFD9; --red:#B3261E; --green:#1E7A46; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #fff; color: var(--navy); font: 22px/1.35 Calibri, "Segoe UI", Helvetica, Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  #top { flex: none; background: var(--navy); color: #fff; padding: 0.7vh 1.6vw; display: flex; justify-content: space-between; align-items: center; gap: 2vw; }
+  #top .t { font: 700 clamp(22px, 2.5vw, 44px) Arial, Helvetica, sans-serif; }
+  #top .side { font-size: clamp(17px, 1.6vw, 28px); color: var(--lgold); }
+  #off { display: none; flex: none; background: var(--red); color: #fff; padding: 0.5vh 1.6vw; }
+  #off.on { display: block; }
+  #view { flex: 1; min-height: 0; padding: 1.4vh 1.6vw; display: flex; flex-direction: column; }
+  #controls { flex: none; display: none; border-top: 1px solid #D5DBE5; background: var(--panel); padding: 6px 10px; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 15px; }
+  #controls.on { display: flex; }
+  #controls button, #controls select { font: 15px Calibri, "Segoe UI", sans-serif; padding: 7px 12px; border-radius: 7px; border: 1px solid var(--navy); background: #fff; color: var(--navy); cursor: pointer; }
+  #controls button.go { background: var(--gold); border-color: var(--gold); font-weight: 700; font-size: 17px; padding: 8px 18px; }
+  #controls button.warn { border-color: var(--red); color: var(--red); }
+  #controls button:disabled { opacity: .45; cursor: default; }
+  #controls .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--red); display: inline-block; margin-right: 5px; vertical-align: -1px; }
+  #controls .dot.ok { background: var(--green); }
+  #controls .grow { flex: 1; }
+  h1 { font: 700 clamp(30px, 3.6vw, 62px)/1.1 Arial, Helvetica, sans-serif; margin: 0 0 1.2vh; }
+  .lobby { display: flex; gap: 3vw; align-items: center; flex: 1; min-height: 0; }
+  .lobby .qr { text-align: center; flex: none; }
+  .lobby .qr img { width: min(34vw, 60vh); image-rendering: pixelated; }
+  .lobby .url { font: 700 clamp(18px, 2vw, 34px) Arial, sans-serif; margin-top: 1vh; }
+  .lobby .names { flex: 1; align-self: stretch; min-width: 0; overflow: hidden; }
+  .chip { display: inline-block; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 0.4vh 1.2vw; margin: 0 0.8vw 1vh 0; font-size: clamp(22px, 2.4vw, 42px); }
+  .chip button, .row button { border: none; background: none; color: var(--red); cursor: pointer; font-size: 0.7em; }
+  .play { display: grid; grid-template-columns: 1fr clamp(190px, 17vw, 330px); gap: 2vw; flex: 1; min-height: 0; }
+  .fit { min-height: 0; overflow: hidden; position: relative; }
+  .fit > div { font-size: 1em; }
+  .fit p { margin: 0.42em 0; }
+  .split { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.4em; align-items: start; }
+  .split table.pay { width: 100%; }
+  .split table.pay { font-size: 0.92em; }
+  .split table.pay th { max-width: 6.2em; padding: 0.25em 0.55em; }
+  .split table.pay td { padding: 0.22em 0.55em; white-space: nowrap; }
+  .fit .ask { font-weight: 700; background: var(--tint); border-radius: 0.3em; padding: 0.35em 0.6em; font-size: 1.12em; }
+  table.pay { border-collapse: collapse; margin: 0.3em 0; }
+  table.pay th { font: 700 0.78em/1.15 Arial, sans-serif; text-align: right; padding: 0.25em 0.8em; border-bottom: 2px solid var(--navy); vertical-align: bottom; max-width: 11em; }
+  table.pay td { text-align: right; padding: 0.16em 0.8em; border-bottom: 1px solid #D5DBE5; font-variant-numeric: tabular-nums; }
+  table.pay th:first-child, table.pay td:first-child { text-align: left; padding-left: 0; }
+  .side2 { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; background: var(--panel); border-radius: 14px; }
+  .clock { font: 700 clamp(56px, 6vw, 112px)/1 Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  .clock.warn { color: #fff; background: var(--red); border-radius: 14px; padding: 0.1em 0.2em; }
+  .in { text-align: center; font-size: clamp(20px, 1.8vw, 32px); }
+  .in b { display: block; font: 700 clamp(36px, 3.6vw, 64px)/1.1 Arial, sans-serif; }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .center .big { font: 700 clamp(40px, 5vw, 90px)/1.1 Arial, sans-serif; }
+  .center p { font-size: clamp(22px, 2.2vw, 38px); margin: 1.2vh 0; }
+  .lb { flex: 1; min-height: 0; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 1.3em minmax(5em, auto) 1fr 2.6em 2.6em; gap: 0.7em; align-items: center; border-bottom: 1px solid #D5DBE5; padding: 0.22em 0; font-size: var(--fs, 30px); }
+  .row.head { color: var(--muted); border-bottom: 2px solid var(--navy); }
+  .row.head > div { font: 700 0.5em/1.1 Arial, sans-serif; white-space: nowrap; }
+  .row { grid-template-columns: 1.3em 11em 1fr 2.6em 2.6em; }
+  .row .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .why { font-size: 0.68em; line-height: 1.2; font-style: italic; color: var(--muted); }
+  .row .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .row .tot { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row.first { background: var(--tint); }
+  .flag { color: #fff; background: var(--red); border-radius: 6px; font: 700 0.55em Arial, sans-serif; padding: 0.15em 0.5em; margin-left: 0.5em; vertical-align: 0.15em; }
+  .best { flex: none; background: var(--tint); border-radius: 12px; padding: 1vh 1.4vw; margin-top: 1.2vh; font-size: clamp(20px, 1.8vw, 32px); max-height: 30vh; overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="top"><span class="t" id="title">Powerful Ideas &amp; Skills Game</span><span class="side" id="side"></span></div>
+<div id="off">Not connected. Trying again…</div>
+<div id="view"><p>Connecting…</p></div>
+<div id="controls"></div>
+<script type="module">
+import { SETTINGS, CARDS, cardById, cardHtml } from "./cards.js";
+import { connect, randomId, sha256 } from "./net.js";
+
+const HOST_HASH = "d42152caae73014d14da992dbceb85a25df4d36823ed4104e09922049fc373cd";
+const params = new URLSearchParams(location.search);
+const fixed = params.get("g");
+const view = document.getElementById("view"), controls = document.getElementById("controls");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const S = { host: false, g: undefined, meta: null, teams: {}, answers: {}, scores: {}, judge: null, offset: 0, online: false, why: false, best: false, pick: CARDS[0].id, err: "", guard: 0 };
+let net = null, stops = [], ansStop = null, ansRound = 0;
+const now = () => Date.now() + S.offset;
+const base = () => `games/${S.g}`;
+
+start();
+async function start() {
+  S.host = (await sha256(params.get("key") || "")) === HOST_HASH;
+  controls.classList.toggle("on", S.host);
+  try { net = await connect(); } catch { view.innerHTML = "<h1>Can't reach the game</h1><p>Check the connection and reload.</p>"; return; }
+  net.onConnection((ok) => { S.online = ok; document.getElementById("off").classList.toggle("on", !ok); bar(); });
+  net.onOffset((ms) => { S.offset = ms; });
+  if (fixed) useGame(fixed); else net.on("current", (g) => useGame(g || null));
+  setInterval(second, 250);
+  addEventListener("resize", () => fit());
+}
+function useGame(g) {
+  if (g === S.g) return;
+  stops.forEach((f) => f()); stops = []; if (ansStop) { ansStop(); ansStop = null; } ansRound = 0;
+  Object.assign(S, { g, meta: null, teams: {}, answers: {}, scores: {}, judge: null, why: false, best: false });
+  if (!g) return draw();
+  stops.push(net.on(`${base()}/meta`, (v) => {
+    S.meta = v;
+    if (v && v.round && v.round !== ansRound) {
+      if (ansStop) ansStop(); ansRound = v.round; S.answers = {}; S.why = false; S.best = false;
+      ansStop = net.on(`${base()}/answers/${v.round}`, (a) => { S.answers = a || {}; draw(); });
+    }
+    draw();
+  }));
+  stops.push(net.on(`${base()}/teams`, (v) => { S.teams = v || {}; draw(); }));
+  stops.push(net.on(`${base()}/scores`, (v) => { S.scores = v || {}; draw(); }));
+  stops.push(net.on(`${base()}/judge`, (v) => { S.judge = v; bar(); }));
+}
+
+// ---------- host actions ----------
+const acts = {
+  async new() {
+    if (S.meta && S.meta.round && !confirm("Start a new game? Teams will have to join again.")) return;
+    const g = fixed || "g" + randomId(6);
+    await net.set(`games/${g}`, { meta: { status: "lobby", round: 0, made: Date.now() } });
+    if (!fixed) await net.set("current", g);
+  },
+  async open() {
+    const round = (S.meta.round || 0) + 1, t = now();
+    await net.update(`${base()}/meta`, { status: "open", round, cardId: S.pick, openedAt: t, endsAt: t + SETTINGS.seconds * 1000, [`rounds/${round}`]: S.pick });
+  },
+  async more() { await net.update(`${base()}/meta`, { endsAt: Math.max(S.meta.endsAt, now()) + 30_000 }); },
+  async lock() { await lock(); },
+  async retry() { await net.set(`${base()}/scores/${S.meta.round}`, { status: "requested" }); },
+  async skip() {
+    if (!confirm("Skip scoring this round? Nobody gets points.")) return;
+    await net.set(`${base()}/scores/${S.meta.round}`, { status: "skipped" });
+    await net.update(`${base()}/meta`, { [`revealed/${S.meta.round}`]: true });
+  },
+  async reveal() { await net.update(`${base()}/meta`, { [`revealed/${S.meta.round}`]: true }); },
+  async why() { S.why = !S.why; draw(); },
+  async best() { S.best = !S.best; draw(); },
+  async next() {
+    const i = CARDS.findIndex((c) => c.id === S.meta.cardId);
+    S.pick = (CARDS[i + 1] || CARDS[0]).id;
+    await net.update(`${base()}/meta`, { status: "between" });
+  },
+  async final() { await net.update(`${base()}/meta`, { status: "final" }); },
+  async back() { await net.update(`${base()}/meta`, { status: "between" }); },
+  async wipe() {
+    if (!confirm("Delete everything in this game (team names, answers, scores)?")) return;
+    const g = S.g;
+    if (!fixed) await net.remove("current");
+    await net.remove(`games/${g}`);
+  },
+};
+let locking = "";
+async function lock() {
+  const r = S.meta.round, key = `${S.g}:${r}`;
+  if (locking === key) return; locking = key;
+  try {
+    // give the last keystrokes a moment to arrive, then close the round and call the judge
+    await net.update(`${base()}/meta`, { status: "locked" });
+    await new Promise((f) => setTimeout(f, 2500));
+    await net.claim(`${base()}/scores/${r}`, (v) => (v === null ? { status: "requested" } : undefined));
+  } catch (e) { locking = ""; throw e; }
+}
+
+function second() {
+  const m = S.meta; if (!m) return;
+  if (m.status === "open") {
+    const left = Math.max(0, Math.ceil((m.endsAt - now()) / 1000));
+    const c = document.getElementById("clock");
+    if (c) { c.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; c.classList.toggle("warn", left <= SETTINGS.warn); }
+    if (S.host && S.online && now() > m.endsAt + 600) lock().catch(() => {});
+  }
+  if (S.host) bar();
+}
+
+// ---------- what the class sees ----------
+const teamList = () => Object.entries(S.teams).sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+const revealed = (n) => !!(S.meta && S.meta.revealed && S.meta.revealed[n]);
+const mark = (tid) => (S.host ? ` <button data-x="${tid}" title="Remove this team">✕</button>` : "");
+function total(tid) {
+  let t = 0;
+  for (const [n, sc] of Object.entries(S.scores)) if (revealed(n) && sc && sc.status === "done" && sc.teams && sc.teams[tid]) t += sc.teams[tid].idea + sc.teams[tid].answer;
+  return t;
+}
+function standings(sc) {
+  const rows = teamList().map(([tid, t]) => ({ tid, name: t.name, tot: total(tid), me: sc && sc.teams && sc.teams[tid] })).sort((a, b) => b.tot - a.tot || a.name.localeCompare(b.name));
+  let last = null, rank = 0;
+  return rows.map((r, i) => { if (r.tot !== last) { rank = i + 1; last = r.tot; } return { ...r, rank }; });
+}
+function lbHtml(sc, showWhy) {
+  const rows = standings(sc);
+  return `<div class="lb"><div class="row head"><div></div><div>Team</div><div></div><div class="num">${sc ? "Round" : ""}</div><div class="num">Total</div></div>${rows.map((r) => `<div class="row${showWhy ? " w" : ""}${r.rank === 1 && r.tot > 0 ? " first" : ""}"><div class="num">${r.rank}</div><div class="nm">${esc(r.name)}${r.me && r.me.flag ? `<span class="flag">NICE TRY</span>` : ""}</div><div class="why">${showWhy && r.me ? esc(r.me.reason) : ""}</div><div class="num">${r.me ? "+" + (r.me.idea + r.me.answer) : ""}</div><div class="tot">${r.tot}</div></div>`).join("")}</div>`;
+}
+function viewHtml() {
+  if (S.g === null) return `<div class="center"><div class="big">Powerful Ideas &amp; Skills Game</div><p>${S.host ? "Press New game to begin." : "No game yet."}</p></div>`;
+  const m = S.meta;
+  if (!m) return `<div class="center"><p>${S.host && fixed ? "Press New game to set up this test game." : "Loading…"}</p></div>`;
+  const join = `${location.origin}${location.pathname.replace(/board\.html$/, "")}${fixed ? "?g=" + encodeURIComponent(fixed) : ""}`;
+  if (m.status === "lobby") return `<div class="lobby"><div class="qr"><img src="qr.png" alt="QR code to join"><div class="url">${esc(join.replace(/^https?:\/\//, ""))}</div></div><div class="names"><h1>Pick a team name</h1><p>One phone per team. No real names.</p><div>${teamList().map(([tid, t]) => `<span class="chip">${esc(t.name)}${mark(tid)}</span>`).join("")}</div></div></div>`;
+  const card = cardById(m.cardId), n = m.round, sc = S.scores[n];
+  if (m.status === "final") return `<h1>Final standings</h1>${lbHtml(null, false)}`;
+  if (m.status === "between") return `<h1>Standings</h1>${lbHtml(null, false)}`;
+  if (m.status === "open") {
+    const done = teamList().filter(([tid]) => S.answers[tid] && S.answers[tid].sent).length;
+    return `<div class="play"><div class="fit"><div><h1 style="font-size:1.5em">${esc(card ? card.title : "")}</h1>${card ? cardHtml(card, true) : ""}</div></div><div class="side2"><div class="clock" id="clock"></div><div class="in"><b>${done} of ${teamList().length}</b>answers in</div></div></div>`;
+  }
+  if (revealed(n) && sc && sc.status === "done") {
+    const b = sc.best && S.teams[sc.best] && S.answers[sc.best];
+    return `<h1>${esc(card ? card.title : "")}</h1>${lbHtml(sc, S.why)}${S.best && b ? `<div class="best"><b>Judge's favorite, ${esc(S.teams[sc.best].name)}:</b> “${esc(b.text)}”</div>` : ""}`;
+  }
+  if (revealed(n) && sc && sc.status === "skipped") return `<h1>No points this round</h1>${lbHtml(null, false)}`;
+  return `<div class="center"><div class="big">The judge is deliberating…</div><p>${esc(card ? card.title : "")}</p></div>`;
+}
+let lastHtml = "";
+function draw() {
+  const m = S.meta;
+  document.getElementById("side").textContent = m && m.round ? `Decision ${m.round}` : "BUS 11";
+  const html = viewHtml();
+  if (html !== lastHtml) { lastHtml = html; view.innerHTML = html; fit(); second(); }
+  bar();
+}
+// Make the card as large as it can be without spilling over.
+function fit() {
+  const lb = view.querySelector(".lb");
+  if (lb) { let fs = Math.min(46, innerWidth / 36); for (; fs > 14; fs -= 1) { lb.style.setProperty("--fs", fs + "px"); if (lb.scrollHeight <= lb.clientHeight + 1) break; } }
+  const box = view.querySelector(".fit"); if (!box) return;
+  const inner = box.firstElementChild;
+  let lo = 14, hi = 46;
+  for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; inner.style.fontSize = mid + "px"; if (inner.scrollHeight <= box.clientHeight && inner.scrollWidth <= box.clientWidth) lo = mid; else hi = mid; }
+  inner.style.fontSize = lo + "px";
+}
+
+// ---------- host controls ----------
+let lastBar = "";
+function bar() {
+  if (!S.host) return;
+  const m = S.meta, b = (a, t, c = "", dis = false) => `<button data-a="${a}" class="${c}" ${dis ? "disabled" : ""}>${t}</button>`;
+  const alive = S.judge && now() - S.judge.at < 12_000;
+  let h = "";
+  if (!S.g || !m) h = b("new", "New game", "go");
+  else {
+    const n = m.round, sc = S.scores[n], st = sc && sc.status;
+    const pick = `<select data-pick>${CARDS.map((c) => { const used = m.rounds && Object.values(m.rounds).includes(c.id); return `<option value="${c.id}" ${c.id === S.pick ? "selected" : ""}>${esc(c.title)}${used ? " (played)" : ""}</option>`; }).join("")}</select>`;
+    if (m.status === "lobby" || m.status === "between") h = pick + b("open", "Open this decision", "go", !Object.keys(S.teams).length) + (n ? b("final", "Final standings") : "");
+    else if (m.status === "open") h = b("lock", "Lock answers now", "go") + b("more", "+30 seconds");
+    else if (m.status === "final") h = b("back", "Back to standings");
+    else if (revealed(n)) h = b("next", "Next", "go") + (st === "done" ? b("why", S.why ? "Hide reasons" : "Show reasons") + (sc.best ? b("best", S.best ? "Hide favorite" : "Show judge's favorite") : "") : "") + b("final", "Final standings");
+    else {
+      const slow = st === "working" && sc.startedAt && now() - sc.startedAt > 80_000;
+      h = b("reveal", "Reveal scores", "go", st !== "done") + `<span>${st === "done" ? "Scores are ready." : st === "error" ? "Judge had a problem: " + esc(sc.err || "") : st === "working" ? "Judge is scoring…" : st === "requested" ? "Waiting for the judge…" : "Closing the round…"}</span>` + b("retry", "Retry", "", !(st === "error" || slow || st === "requested" || st === "done")) + b("skip", "Skip scoring", "warn");
+    }
+    h += `<span class="grow"></span>` + b("new", "New game") + b("wipe", "Delete game data", "warn");
+  }
+  h += `<span><span class="dot ${alive ? "ok" : ""}"></span>Judge ${alive ? (S.judge.busy ? "scoring" : "ready") : "not running"}</span>${S.err ? `<span style="color:var(--red)">${esc(S.err)}</span>` : ""}`;
+  if (h !== lastBar && !(document.activeElement && document.activeElement.matches("[data-pick]"))) { lastBar = h; controls.innerHTML = h; }
+}
+controls.addEventListener("change", (e) => { if (e.target.matches("[data-pick]")) { S.pick = e.target.value; e.target.blur(); lastBar = ""; bar(); } });
+controls.addEventListener("click", async (e) => {
+  const a = e.target.closest("[data-a]")?.dataset.a;
+  if (!a || Date.now() < S.guard) return;              // ignore accidental double-clicks
+  S.guard = Date.now() + 1200; S.err = "";
+  try { await acts[a](); } catch { S.err = "That didn't go through. Try again."; }
+  bar();
+});
+view.addEventListener("click", async (e) => {
+  const x = e.target.closest("[data-x]")?.dataset.x;
+  if (!x || !S.host || !confirm(`Remove "${S.teams[x].name}" from the game?`)) return;
+  try { await net.remove(`${base()}/teams/${x}`); } catch { S.err = "That didn't go through."; bar(); }
+});
+</script>
+</body>
+</html>
