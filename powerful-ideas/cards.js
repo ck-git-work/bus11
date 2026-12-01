@@ -48,7 +48,7 @@ export const CARDS = [
     id: "0dte",
     title: "Liz’s Zero-Day Option",
     blocks: [
-      { p: "Your friend Liz texts you a screenshot of her Robinhood account showing that she invested **$100 yesterday morning and it became $1,100 by the end of the day.** She says, “I have been buying 0DTE options on the S&P 500. It’s essentially the same thing your professor told you to buy. You should be doing this too—you are missing out!”" },
+      { p: "Your friend Liz texts you a screenshot of her Robinhood account showing that she invested **$100 yesterday morning and it turned into $1,100 by the end of the day.** She says, “I have been buying 0DTE options on the S&P 500. It’s essentially the same thing your professor told you to buy. You should be doing this too—you are missing out!”" },
       { p: "You look up 0DTE and learn it means “zero days to expiration.” This morning Liz is paying **$100** for an options contract on the S&P 500 which is currently trading at a price of $750 per share." },
       { p: "Her contract only exists today. When the market closes at 1pm, it pays Liz based on the S&P 500’s price at that moment, and then it’s gone. If the S&P 500 is at $754 or less at the end of the trading day, it pays nothing." },
       { p: "You ask AI to make you a table of how it pays off:" },
@@ -69,7 +69,7 @@ export const CARDS = [
     title: "Peter and Anne’s Balance Sheets",
     blocks: [
       { p: "Peter and Anne graduated together five years ago." },
-      { p: "Peter says, **“I invested in myself, and it paid off. I make almost twice as much as Anne, and I own $66,000 of assets. Anne owns $44,000. I’m way ahead.”**" },
+      { p: "Peter says, **“I invested in myself, and it paid off. I make almost twice as much as Anne, and I have $66,000 in assets. Anne owns $44,000. I’m way ahead.”**" },
       { table: { head: ["", "Peter", "Anne"], rows: [["Salary", "$110,000", "$62,000"], ["Car", "$55,000", "$9,000"], ["Savings", "$3,000", "$8,000"], ["401(k), in index funds", "$8,000", "$27,000"], ["Car loan", "$52,000", "$0"], ["Student loans", "$40,000", "$12,000"], ["Credit card balance", "$6,000", "$0"]] } },
     ],
     question: "Is Peter right? Who is in better financial shape, and what’s one more thing you’d want to know?",
@@ -79,20 +79,20 @@ export const CARDS = [
     title: "Leon’s Guru",
     blocks: [
       { p: "Your roommate, Leon, follows a trader on TikTok with 400,000 followers. Before each of the last five months, the trader posted whether the market would go up or down. **All five calls were right.** You check the dates, and they’re real." },
-      { p: "The trader sells a course for **$997**. It teaches the method and includes a private chat group. The reviews are full of screenshots of people’s winnings." },
+      { p: "The trader sells a course for **$999**. It teaches the method and includes a private group chat to share trading ideas. The reviews are full of screenshots of people’s winnings." },
       { p: "Leon wants to buy it. **“Your professor said investing in yourself is often the best return. I’m investing in myself! I’ll make it back in one good month.”**" },
     ],
     question: "Is Leon right that it’s investing in yourself? Would you buy it?",
   },
   {
     id: "predict",
-    title: "Tess’s Prediction Market",
+    title: "Tess’ Prediction Market",
     blocks: [
       { p: "Your friend Tess uses Kalshi, a prediction market app. Each contract pays **$1 if something happens and $0 if it doesn’t.** Right now, “Gavin Newsom announces a run for president before February 1” costs **51¢**." },
-      { table: { head: ["Tess’s plan: 100 “Yes” contracts", ""], rows: [["Cost", "$51.00"], ["Kalshi’s fee", "$1.75"], ["Newsom announces", "Gets $100"], ["Newsom doesn’t", "Gets $0"]] } },
-      { p: "**“I did my research. I follow politics. This isn’t gambling. There’s no house. It’s people buying and selling, just like the stock market. Your professor told you to own stocks! This is no different.”**" },
+      { table: { head: ["Tess’ plan: 100 “Yes” contracts", ""], rows: [["Cost", "$51.00"], ["Kalshi’s fee", "$1.75"], ["Newsom announces", "Gets $100"], ["Newsom doesn’t", "Gets $0"]] } },
+      { p: "**“I did my research. I follow politics. This isn’t gambling. It’s not a casino, there’s no house. It’s people buying and selling, just like the stock market. Your professor told you to own stocks! This is no different.”**" },
     ],
-    question: "Is Tess right that it’s like buying a stock?",
+    question: "Is Tess right that prediction markets are like buying stock?",
   },
   {
     id: "job",
@@ -103,7 +103,7 @@ export const CARDS = [
       { table: { wrap: true, head: ["", "Job A", "Job B"], rows: [["Salary", "$65,000", "$62,000"], ["401(k) match", "None", "Dollar for dollar, up to 6% of her pay, hers right away"], ["Health insurance (same plan), Ari’s share comes out of her paycheck", "$250 a month", "$100 a month"]] } },
     ],
     question: "What do you tell her? Which job, and why?",
-    bonus: "If Ari gets the full match at Job B every year until she’s 65, and it earns 7% a year, about how much will the **match alone** be worth?",
+    bonus: "If Ari saves and invests the difference in total pay and benefits between the two jobs each year, what will that difference be worth when she’s 65 if she earns 8% on her savings?",
     bonusMax: 5,
   },
 ];
