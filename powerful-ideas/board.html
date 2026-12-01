@@ -34,7 +34,7 @@
   .chip { display: inline-block; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 0.4vh 1.2vw; margin: 0 0.8vw 1vh 0; font-size: clamp(22px, 2.4vw, 42px); }
   .chip button, .row button { border: none; background: none; color: var(--red); cursor: pointer; font-size: 0.7em; }
   .play { display: grid; grid-template-columns: 1fr clamp(190px, 17vw, 330px); gap: 2vw; flex: 1; min-height: 0; }
-  .fit { min-height: 0; overflow: hidden; position: relative; }
+  .fit { min-height: 0; overflow: hidden; position: relative; flex: 1; }
   .fit > div { font-size: 1em; }
   .fit p { margin: 0.42em 0; }
   .split { display: grid; grid-template-columns: 1fr 1.15fr; gap: 1.4em; align-items: start; }
@@ -50,6 +50,18 @@
   table.pay td { text-align: right; padding: 0.16em 0.8em; border-bottom: 1px solid #D5DBE5; font-variant-numeric: tabular-nums; }
   table.pay th:first-child, table.pay td:first-child { text-align: left; padding-left: 0; }
   .side2 { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; background: var(--panel); border-radius: 14px; }
+  .side2 .say { text-align: center; font: 700 clamp(24px, 2.1vw, 40px)/1.2 Arial, sans-serif; padding: 0 0.4em; }
+  .side2 .say.ready { background: var(--gold); border-radius: 14px; padding: 0.6em 0.5em; }
+  .take { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.6em; align-items: center; margin-top: 0.4em; }
+  .take table.pay { width: 100%; }
+  .take table.pay td { padding: 0.35em 0.5em; white-space: normal; }
+  .take table.pay th { padding: 0.25em 0.5em; }
+  .take table.pay.last tr:last-child td { font-weight: 700; background: var(--tint); border-bottom: 2px solid var(--navy); }
+  .take table.pay td.nb { white-space: nowrap; }
+  .take ul { margin: 0; padding-left: 1.1em; }
+  .take li { margin: 0.55em 0; }
+  .fit .ideas { background: var(--navy); color: #fff; border-radius: 0.3em; padding: 0.45em 0.8em; margin-top: 0.9em; font-size: 0.92em; }
+  .fit .ideas div { margin: 0.18em 0; }
   .clock { font: 700 clamp(56px, 6vw, 112px)/1 Arial, sans-serif; font-variant-numeric: tabular-nums; }
   .clock.warn { color: #fff; background: var(--red); border-radius: 14px; padding: 0.1em 0.2em; }
   .in { text-align: center; font-size: clamp(20px, 1.8vw, 32px); }
@@ -77,7 +89,7 @@
 <div id="view"><p>Connecting…</p></div>
 <div id="controls"></div>
 <script type="module">
-import { SETTINGS, CARDS, cardById, cardHtml } from "./cards.js";
+import { SETTINGS, CARDS, cardById, cardHtml, ideaById } from "./cards.js";
 import { connect, randomId, sha256 } from "./net.js";
 
 const HOST_HASH = "d42152caae73014d14da992dbceb85a25df4d36823ed4104e09922049fc373cd";
@@ -85,7 +97,10 @@ const params = new URLSearchParams(location.search);
 const fixed = params.get("g");
 const view = document.getElementById("view"), controls = document.getElementById("controls");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const S = { host: false, g: undefined, meta: null, teams: {}, answers: {}, scores: {}, judge: null, offset: 0, online: false, why: false, best: false, pick: CARDS[0].id, err: "", guard: 0 };
+const S = { host: false, g: undefined, meta: null, teams: {}, answers: {}, scores: {}, judge: null, offset: 0, online: false, why: false, best: false, take: false, pick: CARDS[0].id, err: "", guard: 0 };
+// Chris's slides. The time on the end skips the browser's saved copy, so an edit shows up on the next reload.
+let TAKES = {};
+import("./takes.js?" + Date.now()).then((m) => { TAKES = m.TAKES; draw(); }).catch(() => {});
 let net = null, stops = [], ansStop = null, ansRound = 0;
 const now = () => Date.now() + S.offset;
 const base = () => `games/${S.g}`;
@@ -104,12 +119,12 @@ async function start() {
 function useGame(g) {
   if (g === S.g) return;
   stops.forEach((f) => f()); stops = []; if (ansStop) { ansStop(); ansStop = null; } ansRound = 0;
-  Object.assign(S, { g, meta: null, teams: {}, answers: {}, scores: {}, judge: null, why: false, best: false });
+  Object.assign(S, { g, meta: null, teams: {}, answers: {}, scores: {}, judge: null, why: false, best: false, take: false });
   if (!g) return draw();
   stops.push(net.on(`${base()}/meta`, (v) => {
     S.meta = v;
     if (v && v.round && v.round !== ansRound) {
-      if (ansStop) ansStop(); ansRound = v.round; S.answers = {}; S.why = false; S.best = false;
+      if (ansStop) ansStop(); ansRound = v.round; S.answers = {}; S.why = false; S.best = false; S.take = false;
       ansStop = net.on(`${base()}/answers/${v.round}`, (a) => { S.answers = a || {}; draw(); });
     }
     draw();
@@ -146,7 +161,8 @@ const acts = {
     await net.set(`${base()}/scores/${r}`, { status: "skipped" });
     await net.update(`${base()}/meta`, { [`revealed/${r}`]: true, status: "between" });
   },
-  async reveal() { await net.update(`${base()}/meta`, { [`revealed/${S.meta.round}`]: true }); },
+  async take() { S.take = !S.take; draw(); },
+  async reveal() { S.take = false; await net.update(`${base()}/meta`, { [`revealed/${S.meta.round}`]: true }); },
   async why() { S.why = !S.why; draw(); },
   async best() { S.best = !S.best; draw(); },
   async next() {
@@ -221,12 +237,21 @@ function viewHtml() {
     const done = teamList().filter(([tid]) => S.answers[tid] && S.answers[tid].sent).length;
     return `<div class="play"><div class="fit"><div><h1 style="font-size:1.5em">${esc(card ? card.title : "")}</h1>${card ? cardHtml(card, true) : ""}</div></div><div class="side2"><div class="clock" id="clock"></div><div class="in"><b>${done} of ${teamList().length}</b>answers in</div></div></div>`;
   }
+  const take = S.take && TAKES[m.cardId];
+  const face = take ? takeHtml(take) : `<h1 style="font-size:1.5em">${esc(card ? card.title : "")}</h1>${card ? cardHtml(card, true) : ""}`;
+  if (revealed(n) && take) return `<div class="fit"><div>${face}</div></div>`;
   if (revealed(n) && sc && sc.status === "done") {
     const b = sc.best && S.teams[sc.best] && S.answers[sc.best];
     return `<h1>${esc(card ? card.title : "")}</h1>${lbHtml(sc, S.why)}${sc.bonusAnswer ? `<div class="best"><b>Bonus answer:</b> ${esc(sc.bonusAnswer)}</div>` : ""}${S.best && b ? `<div class="best"><b>Judge's favorite, ${esc(S.teams[sc.best].name)}:</b> “${esc(b.text)}”</div>` : ""}`;
   }
   if (revealed(n) && sc && sc.status === "skipped") return `<h1>No points this round</h1>${lbHtml(null, false)}`;
-  return `<div class="center"><div class="big">The judge is deliberating…</div><p>${esc(card ? card.title : "")}</p></div>`;
+  const ready = sc && sc.status === "done";
+  return `<div class="play"><div class="fit"><div>${face}</div></div><div class="side2"><div class="say${ready ? " ready" : ""}">${ready ? "The verdict<br>is in" : "The judge is deliberating…"}</div></div></div>`;
+}
+const bold = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+function takeHtml(t) {
+  const { head, rows, last } = t.table, top = head.some((h) => h);
+  return `<h1 style="font-size:1.5em">${bold(t.title)}</h1><div class="take"><table class="pay${last ? " last" : ""}">${top ? `<thead><tr>${head.map((h) => `<th>${bold(h)}</th>`).join("")}</tr></thead>` : ""}<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td${c.length < 14 ? ' class="nb"' : ""}>${bold(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><ul>${t.points.map((p) => `<li>${bold(p)}</li>`).join("")}</ul></div><div class="ideas">${t.ideas.map((i) => `<div>${esc(ideaById(i).text)}</div>`).join("")}</div>`;
 }
 let lastHtml = "";
 function draw() {
@@ -257,14 +282,15 @@ function bar() {
   if (!S.g || !m) h = b("new", "New game", "go");
   else {
     const n = m.round, sc = S.scores[n], st = sc && sc.status;
+    const tk = (off, c = "") => TAKES[m.cardId] ? b("take", S.take ? off : "My take", S.take ? "" : c) : "";
     const pick = `<select data-pick>${CARDS.map((c) => { const used = m.rounds && Object.values(m.rounds).includes(c.id); return `<option value="${c.id}" ${c.id === S.pick ? "selected" : ""}>${esc(c.title)}${used ? " (played)" : ""}</option>`; }).join("")}</select>`;
     if (m.status === "lobby" || m.status === "between") h = pick + b("open", "Open this decision", "go", !Object.keys(S.teams).length) + (n ? b("final", "Final standings") : "");
     else if (m.status === "open") h = b("lock", "Lock answers now", "go") + b("more", "+30 seconds") + b("drop", "Skip this decision", "warn");
     else if (m.status === "final") h = b("back", "Back to standings");
-    else if (revealed(n)) h = b("next", "Next", "go") + (st === "done" ? b("why", S.why ? "Hide reasons" : "Show reasons") + (sc.best ? b("best", S.best ? "Hide favorite" : "Show judge's favorite") : "") : "") + b("final", "Final standings");
+    else if (revealed(n)) h = b("next", "Next", "go") + tk("Show scores") + (st === "done" && !S.take ? b("why", S.why ? "Hide reasons" : "Show reasons") + (sc.best ? b("best", S.best ? "Hide favorite" : "Show judge's favorite") : "") : "") + b("final", "Final standings");
     else {
       const slow = st === "working" && sc.startedAt && now() - sc.startedAt > 80_000;
-      h = b("reveal", "Reveal scores", "go", st !== "done") + `<span>${st === "done" ? "Scores are ready." : st === "error" ? "Judge had a problem: " + esc(sc.err || "") : st === "working" ? "Judge is scoring…" : st === "requested" ? "Waiting for the judge…" : "Closing the round…"}</span>` + b("retry", "Retry", "", !(st === "error" || slow || st === "requested" || st === "done")) + b("skip", "Skip scoring", "warn");
+      h = tk("Show the decision", st === "done" ? "" : "go") + b("reveal", "Reveal scores", "go", st !== "done") + `<span>${st === "done" ? "Scores are ready." : st === "error" ? "Judge had a problem: " + esc(sc.err || "") : st === "working" ? "Judge is scoring…" : st === "requested" ? "Waiting for the judge…" : "Closing the round…"}</span>` + b("retry", "Retry", "", !(st === "error" || slow || st === "requested" || st === "done")) + b("skip", "Skip scoring", "warn");
     }
     h += `<span class="grow"></span>` + b("new", "New game") + b("wipe", "Delete game data", "warn");
   }

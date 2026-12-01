@@ -55,7 +55,7 @@ export const CARDS = [
       { table: {
         head: ["S&P 500 today", "S&P 500 closes at", "Liz gets back", "Liz’s profit", "Profit on $100 in the index fund"],
         rows: [
-          ["Down 1% or more", "$742.50", "$0", "−$100", "−$1.00"],
+          ["Down 1%", "$742.50", "$0", "−$100", "−$1.00"],
           ["Flat", "$750.00", "$0", "−$100", "$0"],
           ["Up 1%", "$757.50", "$350", "+$250", "+$1.00"],
           ["Up 2%", "$765.00", "$1,100", "+$1,000", "+$2.00"],
