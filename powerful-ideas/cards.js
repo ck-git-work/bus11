@@ -26,11 +26,11 @@ export const CARDS = [
     id: "parlay",
     title: "Marcus’s Parlay",
     blocks: [
-      { p: "Your cousin Marcus lives in Arizona, where sports betting apps are legal. He bets five-game parlays: every pick has to be right. Last night **he got 4 out of 5.** “So close!”" },
+      { p: "Your cousin Marcus lives in Arizona, where sports betting apps are legal. He bets five-game parlays which means every pick has to be right for his bet to pay. Last night **he got 4 out of 5.** “So close!”" },
       { p: "Tonight he wants you to split a $1,000 parlay. **“It’s compounding! Every win rolls into the next game. Your professor loves compounding.”**" },
       { p: "Each game uses a point spread, which is set to make the odds of winning the bet about a coin flip (50/50):" },
       { table: { head: ["Games you must get right", "$1,000 pays back"], rows: [["1", "$1,909"], ["2", "$3,645"], ["3", "$6,958"], ["5", "$25,359"]] } },
-      { p: "The app keeps sending him parlay offers." },
+      { p: "The app keeps sending alerts to his phone with offers for parlays and he wants you to join in." },
     ],
     question: "Is Marcus right that it’s compounding? Would you split it with him?",
   },
@@ -39,8 +39,8 @@ export const CARDS = [
     title: "Vanessa’s Car Loan",
     blocks: [
       { p: "Your best friend Vanessa needs a $20,000 car to get to a new job. Vanessa has missed some payments in the past, so the bank quotes two prices for a five-year loan:" },
-      { table: { head: ["", "Rate", "Monthly payment", "Total interest"], rows: [["Vanessa alone", "14%", "$465", "$7,922"], ["With you as co-signer", "8%", "$406", "$4,332"]] } },
-      { p: "**“You learned to use financial services, so let’s use them! Your good credit saves me almost $3,600, and it costs you nothing.”**" },
+      { table: { head: ["", "Rate", "Monthly payment", "Total interest"], rows: [["Vanessa alone", "14%", "$465", "$7,922"], ["With a co-signer", "8%", "$406", "$4,332"]] } },
+      { p: "**“You learned to use financial services, so let’s use them! Your good credit saves me almost $3,600, and it costs you nothing, so co-sign my loan for me please.”**" },
     ],
     question: "Is Vanessa right that it costs you nothing? It’s the same borrower and the same car, so why does the bank charge almost $3,600 less when you sign?",
   },
@@ -55,14 +55,12 @@ export const CARDS = [
       { table: {
         head: ["S&P 500 today", "S&P 500 closes at", "Liz gets back", "Liz’s profit", "Profit on $100 in the index fund"],
         rows: [
-          ["Down 1%", "$742.50", "$0", "−$100", "−$1.00"],
+          ["Down 1% or more", "$742.50", "$0", "−$100", "−$1.00"],
           ["Flat", "$750.00", "$0", "−$100", "$0"],
-          ["Up 0.5%", "$753.75", "$0", "−$100", "+$0.50"],
-          ["Up 0.67%", "$755.00", "$100", "$0", "+$0.67"],
           ["Up 1%", "$757.50", "$350", "+$250", "+$1.00"],
           ["Up 2%", "$765.00", "$1,100", "+$1,000", "+$2.00"],
         ] } },
-      { p: "You also find Charles Schwab’s page. It says these options can cost less than longer-dated ones, carry limited overnight risk, and are usually cheap to trade in and out of. Schwab offers them, so they must be legit." },
+      { p: "You also find Charles Schwab’s page on 0DTE options. It says these options can cost less than longer-dated ones, carry limited overnight risk, and are usually cheap to trade in and out of. Schwab offers them, so they must be legit." },
     ],
     question: "Is Liz right that it’s the same thing your professor told you about? Would you buy one?",
   },
@@ -72,7 +70,7 @@ export const CARDS = [
     blocks: [
       { p: "Peter and Anne graduated together five years ago." },
       { p: "Peter says, **“I invested in myself, and it paid off. I make almost twice as much as Anne, and I own $66,000 of assets. Anne owns $44,000. I’m way ahead.”**" },
-      { table: { head: ["", "Peter", "Anne"], rows: [["Salary", "$110,000", "$62,000"], ["Car", "$55,000", "$9,000"], ["Savings", "$3,000", "$8,000"], ["401(k), in index funds", "$8,000", "$27,000"], ["Car loan", "$52,000", "$0"], ["Student loans", "$40,000", "$12,000"], ["Credit card", "$6,000", "$0"]] } },
+      { table: { head: ["", "Peter", "Anne"], rows: [["Salary", "$110,000", "$62,000"], ["Car", "$55,000", "$9,000"], ["Savings", "$3,000", "$8,000"], ["401(k), in index funds", "$8,000", "$27,000"], ["Car loan", "$52,000", "$0"], ["Student loans", "$40,000", "$12,000"], ["Credit card balance", "$6,000", "$0"]] } },
     ],
     question: "Is Peter right? Who is in better financial shape, and what’s one more thing you’d want to know?",
   },
@@ -80,7 +78,7 @@ export const CARDS = [
     id: "guru",
     title: "Leon’s Guru",
     blocks: [
-      { p: "Your roommate Leon follows a trader on TikTok with 400,000 followers. Before each of the last five months, the trader posted whether the market would go up or down. **All five calls were right.** You check the dates, and they’re real." },
+      { p: "Your roommate, Leon, follows a trader on TikTok with 400,000 followers. Before each of the last five months, the trader posted whether the market would go up or down. **All five calls were right.** You check the dates, and they’re real." },
       { p: "The trader sells a course for **$997**. It teaches the method and includes a private chat group. The reviews are full of screenshots of people’s winnings." },
       { p: "Leon wants to buy it. **“Your professor said investing in yourself is often the best return. I’m investing in myself! I’ll make it back in one good month.”**" },
     ],
@@ -102,7 +100,7 @@ export const CARDS = [
     blocks: [
       { p: "Your friend Ari is 25 and has two job offers. The work hours, commute and potential for advancement are about the same at each job." },
       { p: "Ari asks for your advice: **“I’m leaning toward Job A. It pays more, so I can save and invest more.”**" },
-      { table: { wrap: true, head: ["", "Job A", "Job B"], rows: [["Salary", "$65,000", "$62,000"], ["401(k) match", "None", "Dollar for dollar, up to 6% of her pay, hers right away"], ["Health insurance (same plan), her cost", "$250 a month", "$100 a month"]] } },
+      { table: { wrap: true, head: ["", "Job A", "Job B"], rows: [["Salary", "$65,000", "$62,000"], ["401(k) match", "None", "Dollar for dollar, up to 6% of her pay, hers right away"], ["Health insurance (same plan), Ari’s share comes out of her paycheck", "$250 a month", "$100 a month"]] } },
     ],
     question: "What do you tell her? Which job, and why?",
     bonus: "If Ari gets the full match at Job B every year until she’s 65, and it earns 7% a year, about how much will the **match alone** be worth?",
