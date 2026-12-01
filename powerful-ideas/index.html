@@ -27,6 +27,9 @@
   table.pay th { font: 700 13px/1.2 Arial, sans-serif; text-align: right; padding: 5px 6px; border-bottom: 2px solid var(--navy); vertical-align: bottom; }
   table.pay td { text-align: right; padding: 5px 6px; border-bottom: 1px solid #DCE2EB; font-variant-numeric: tabular-nums; white-space: nowrap; }
   table.pay th:first-child, table.pay td:first-child { text-align: left; padding-left: 0; }
+  table.pay.wrap td { white-space: normal; }
+  table.pay.wrap td:first-child { width: 34%; }
+  .bonus { border: 2px solid var(--gold); border-radius: 8px; padding: 8px 12px; }
   .ask { font-weight: 700; font-size: 20px; background: var(--tint); border-radius: 8px; padding: 10px 12px; }
   .idea { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid #C5CCD8; border-radius: 10px; background: #fff; padding: 10px 12px; margin: 7px 0; cursor: pointer; font-size: 17px; line-height: 1.3; }
   .idea input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--navy); }
@@ -48,7 +51,7 @@
 <div id="offline">Reconnecting…</div>
 <main id="app"><p class="muted">Connecting…</p></main>
 <script type="module">
-import { SETTINGS, IDEAS, cardById, cardHtml, ideaById } from "./cards.js";
+import { SETTINGS, IDEAS, cardById, cardHtml, ideaById, dollars } from "./cards.js";
 import { connect, randomId } from "./net.js";
 
 const params = new URLSearchParams(location.search);
@@ -61,7 +64,7 @@ const store = {
 };
 const S = { ready: false, g: null, tid: null, meta: null, team: undefined, scores: null, offset: 0, msg: "", clash: null, joining: false };
 // The answer being typed on this phone. Kept apart from S so a redraw never wipes it.
-let D = { round: 0, idea: null, text: "", sent: false, saved: true, failed: false };
+let D = { round: 0, idea: null, text: "", bonus: "", sent: false, saved: true, failed: false };
 let net = null, stops = [], teamStop = null, drawn = "";
 const now = () => Date.now() + S.offset;
 const isOpen = () => S.meta && S.meta.status === "open" && now() < S.meta.endsAt;
@@ -87,7 +90,7 @@ function useGame(g) {
   stops.forEach((f) => f()); stops = [];
   if (teamStop) { teamStop(); teamStop = null; }
   Object.assign(S, { ready: true, g, tid: null, meta: null, team: undefined, scores: null, msg: "", clash: null });
-  D = { round: 0, idea: null, text: "", sent: false, saved: true, failed: false };
+  D = { round: 0, idea: null, text: "", bonus: "", sent: false, saved: true, failed: false };
   if (!g) return draw();
   stops.push(net.on(`games/${g}/meta`, (v) => { S.meta = v; newRound(); draw(); }));
   stops.push(net.on(`games/${g}/scores`, (v) => { S.scores = v; draw(); }));
@@ -105,11 +108,11 @@ function listenTeam(tid) {
 async function newRound() {
   const n = S.meta && S.meta.round;
   if (!n || !S.tid || D.round === n) return;
-  D = { round: n, idea: null, text: "", sent: false, saved: true, failed: false };
+  D = { round: n, idea: null, text: "", bonus: "", sent: false, saved: true, failed: false };
   const g = S.g;
   try {
     const v = await net.get(`games/${g}/answers/${n}/${S.tid}`);
-    if (v && D.round === n && g === S.g && !D.text && !D.idea) { D.idea = v.idea || null; D.text = v.text || ""; D.sent = !!v.sent; drawn = ""; draw(); }
+    if (v && D.round === n && g === S.g && !D.text && !D.idea && !D.bonus) { D.idea = v.idea || null; D.text = v.text || ""; D.bonus = v.bonus || ""; D.sent = !!v.sent; drawn = ""; draw(); }
   } catch {}
 }
 
@@ -136,11 +139,11 @@ function changed() { D.sent = false; D.saved = false; clearTimeout(saveTimer); s
 async function save() {
   clearTimeout(saveTimer);
   if (!S.tid || !D.round) return;
-  const snap = JSON.stringify([D.round, D.idea, D.text, D.sent]);
+  const snap = JSON.stringify([D.round, D.idea, D.text, D.bonus, D.sent]);
   const r = D.round;
   try {
-    await net.set(`games/${S.g}/answers/${r}/${S.tid}`, { idea: D.idea || "", text: D.text.slice(0, SETTINGS.maxChars), sent: D.sent, at: Date.now() });
-    if (snap === JSON.stringify([D.round, D.idea, D.text, D.sent])) { D.saved = true; D.failed = false; }
+    await net.set(`games/${S.g}/answers/${r}/${S.tid}`, { idea: D.idea || "", text: D.text.slice(0, SETTINGS.maxChars), ...(D.bonus ? { bonus: D.bonus.slice(0, 24) } : {}), sent: D.sent, at: Date.now() });
+    if (snap === JSON.stringify([D.round, D.idea, D.text, D.bonus, D.sent])) { D.saved = true; D.failed = false; }
   } catch { D.failed = true; }
   status();
 }
@@ -158,6 +161,8 @@ function second() {
 }
 
 function status() {
+  const bm = document.getElementById("bm");
+  if (bm) { const v = dollars(D.bonus); bm.textContent = !D.bonus.trim() ? "Calculators and AI are fine." : v === null ? "Type a number, like 12,000" : "= $" + Math.round(v).toLocaleString("en-US"); }
   const el = document.getElementById("st"); if (!el) return;
   el.textContent = D.failed ? "Not saved yet. Trying again…" : D.saved ? (D.text || D.idea ? "Saved" : "") : "Saving…";
   const c = document.getElementById("cc"); if (c) c.textContent = `${D.text.length} / ${SETTINGS.maxChars}`;
@@ -179,8 +184,9 @@ function screen() {
     return ["open" + n, `<h1>${esc(card.title)}</h1><div class="card">${cardHtml(card)}</div>
       <h2>Which powerful idea applies most?</h2>${IDEAS.map((i) => `<label class="idea${D.idea === i.id ? " on" : ""}"><input type="radio" name="idea" value="${i.id}" ${D.idea === i.id ? "checked" : ""}><span>${esc(i.text)}</span></label>`).join("")}
       <h2>Your answer</h2><p class="muted" style="margin-top:0">Up to 5 sentences. Longer isn't better.</p>
-      <textarea id="tx" maxlength="${SETTINGS.maxChars}" placeholder="What would you do, and why?">${esc(D.text)}</textarea>
+      <textarea id="tx" maxlength="${SETTINGS.maxChars}" placeholder="Your answer, and why">${esc(D.text)}</textarea>
       <div class="count"><span id="st"></span><span id="cc"></span></div>
+      ${card.bonus ? `<h2>Bonus answer</h2><input type="text" id="bx" inputmode="decimal" maxlength="24" autocomplete="off" placeholder="Dollar amount" value="${esc(D.bonus)}"><p class="muted" id="bm" style="margin-top:4px"></p>` : ""}
       <button id="send" data-a="send">Submit</button><p class="msg" id="mm"></p>`];
   }
   const rev = m.revealed && m.revealed[n], sc = S.scores && S.scores[n];
@@ -189,14 +195,14 @@ function screen() {
     if (!me) return ["rev0" + n, `<h1>${esc(card.title)}</h1><p class="muted">Your team joined after this round.</p>`];
     const total = totalFor(S.tid);
     const idea = ideaById(D.idea);
-    return ["rev" + n + m.status + total, `<h1>${esc(card.title)}</h1><div class="score"><div class="muted">This round</div><div class="big">${me.idea + me.answer}</div><div>Powerful idea ${me.idea} of 2 · Answer ${me.answer} of 5</div></div><p class="reason">“${esc(me.reason)}”</p>${idea ? `<p class="muted">You picked: ${esc(idea.text)}</p>` : ""}<p style="text-align:center"><b>Total so far: ${total}</b></p>`];
+    return ["rev" + n + m.status + total, `<h1>${esc(card.title)}</h1><div class="score"><div class="muted">This round</div><div class="big">${me.idea + me.answer + (me.bonus || 0)}</div><div>Powerful idea ${me.idea} of 2 · Answer ${me.answer} of 5${card.bonus ? ` · Bonus ${me.bonus || 0} of ${card.bonusMax}` : ""}</div></div><p class="reason">“${esc(me.reason)}”</p>${sc.bonusAnswer ? `<p style="text-align:center">Bonus answer: <b>${esc(sc.bonusAnswer)}</b>${D.bonus ? `. You said ${esc(D.bonus)}.` : ""}</p>` : ""}${idea ? `<p class="muted">You picked: ${esc(idea.text)}</p>` : ""}<p style="text-align:center"><b>Total so far: ${total}</b></p>`];
   }
   if (rev && sc && sc.status === "skipped") return ["skip" + n, `<h1>No points this round</h1><p class="muted">Watch the board for the next one.</p>`];
   return ["locked" + n, `<h1>Time's up</h1><p>The judge is deliberating. Watch the board.</p>${D.text ? `<div class="card"><p class="muted">Your answer</p><p>${esc(D.text)}</p></div>` : ""}`];
 }
 function totalFor(tid) {
   let t = 0;
-  for (const [n, sc] of Object.entries(S.scores || {})) if (S.meta.revealed && S.meta.revealed[n] && sc && sc.status === "done" && sc.teams && sc.teams[tid]) t += sc.teams[tid].idea + sc.teams[tid].answer;
+  for (const [n, sc] of Object.entries(S.scores || {})) if (S.meta.revealed && S.meta.revealed[n] && sc && sc.status === "done" && sc.teams && sc.teams[tid]) t += sc.teams[tid].idea + sc.teams[tid].answer + (sc.teams[tid].bonus || 0);
   return t;
 }
 // Redraw only when the screen really changes, so typing is never interrupted.
@@ -222,6 +228,7 @@ app.addEventListener("click", (e) => {
 app.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "nm") join(e.target.value); });
 app.addEventListener("input", (e) => {
   if (e.target.id === "tx") { D.text = e.target.value; changed(); }
+  if (e.target.id === "bx") { D.bonus = e.target.value; changed(); }
   if (e.target.name === "idea") { D.idea = e.target.value; document.querySelectorAll(".idea").forEach((l) => l.classList.toggle("on", l.querySelector("input").checked)); changed(); }
 });
 </script>

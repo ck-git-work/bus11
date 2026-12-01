@@ -43,6 +43,8 @@
   .split table.pay th { max-width: 6.2em; padding: 0.25em 0.55em; }
   .split table.pay td { padding: 0.22em 0.55em; white-space: nowrap; }
   .fit .ask { font-weight: 700; background: var(--tint); border-radius: 0.3em; padding: 0.35em 0.6em; font-size: 1.12em; }
+  .fit table.pay.wrap td { white-space: normal; max-width: 11em; }
+  .fit .bonus { border: 0.1em solid var(--gold); border-radius: 0.3em; padding: 0.3em 0.6em; }
   table.pay { border-collapse: collapse; margin: 0.3em 0; }
   table.pay th { font: 700 0.78em/1.15 Arial, sans-serif; text-align: right; padding: 0.25em 0.8em; border-bottom: 2px solid var(--navy); vertical-align: bottom; max-width: 11em; }
   table.pay td { text-align: right; padding: 0.16em 0.8em; border-bottom: 1px solid #D5DBE5; font-variant-numeric: tabular-nums; }
@@ -137,12 +139,18 @@ const acts = {
     await net.set(`${base()}/scores/${S.meta.round}`, { status: "skipped" });
     await net.update(`${base()}/meta`, { [`revealed/${S.meta.round}`]: true });
   },
+  async drop() {
+    if (!confirm("Skip this decision? Nobody gets points, and you go straight to the next one.")) return;
+    const r = S.meta.round;
+    nextPick();
+    await net.set(`${base()}/scores/${r}`, { status: "skipped" });
+    await net.update(`${base()}/meta`, { [`revealed/${r}`]: true, status: "between" });
+  },
   async reveal() { await net.update(`${base()}/meta`, { [`revealed/${S.meta.round}`]: true }); },
   async why() { S.why = !S.why; draw(); },
   async best() { S.best = !S.best; draw(); },
   async next() {
-    const i = CARDS.findIndex((c) => c.id === S.meta.cardId);
-    S.pick = (CARDS[i + 1] || CARDS[0]).id;
+    nextPick();
     await net.update(`${base()}/meta`, { status: "between" });
   },
   async final() { await net.update(`${base()}/meta`, { status: "final" }); },
@@ -154,6 +162,11 @@ const acts = {
     await net.remove(`games/${g}`);
   },
 };
+// Suggest the next card in order that hasn't been used yet.
+function nextPick() {
+  const used = Object.values(S.meta.rounds || {}), i = CARDS.findIndex((c) => c.id === S.meta.cardId);
+  S.pick = (CARDS.slice(i + 1).find((c) => !used.includes(c.id)) || CARDS.find((c) => !used.includes(c.id)) || CARDS[0]).id;
+}
 let locking = "";
 async function lock() {
   const r = S.meta.round, key = `${S.g}:${r}`;
@@ -183,7 +196,7 @@ const revealed = (n) => !!(S.meta && S.meta.revealed && S.meta.revealed[n]);
 const mark = (tid) => (S.host ? ` <button data-x="${tid}" title="Remove this team">✕</button>` : "");
 function total(tid) {
   let t = 0;
-  for (const [n, sc] of Object.entries(S.scores)) if (revealed(n) && sc && sc.status === "done" && sc.teams && sc.teams[tid]) t += sc.teams[tid].idea + sc.teams[tid].answer;
+  for (const [n, sc] of Object.entries(S.scores)) if (revealed(n) && sc && sc.status === "done" && sc.teams && sc.teams[tid]) t += sc.teams[tid].idea + sc.teams[tid].answer + (sc.teams[tid].bonus || 0);
   return t;
 }
 function standings(sc) {
@@ -193,7 +206,7 @@ function standings(sc) {
 }
 function lbHtml(sc, showWhy) {
   const rows = standings(sc);
-  return `<div class="lb"><div class="row head"><div></div><div>Team</div><div></div><div class="num">${sc ? "Round" : ""}</div><div class="num">Total</div></div>${rows.map((r) => `<div class="row${showWhy ? " w" : ""}${r.rank === 1 && r.tot > 0 ? " first" : ""}"><div class="num">${r.rank}</div><div class="nm">${esc(r.name)}${r.me && r.me.flag ? `<span class="flag">NICE TRY</span>` : ""}</div><div class="why">${showWhy && r.me ? esc(r.me.reason) : ""}</div><div class="num">${r.me ? "+" + (r.me.idea + r.me.answer) : ""}</div><div class="tot">${r.tot}</div></div>`).join("")}</div>`;
+  return `<div class="lb"><div class="row head"><div></div><div>Team</div><div></div><div class="num">${sc ? "Round" : ""}</div><div class="num">Total</div></div>${rows.map((r) => `<div class="row${showWhy ? " w" : ""}${r.rank === 1 && r.tot > 0 ? " first" : ""}"><div class="num">${r.rank}</div><div class="nm">${esc(r.name)}${r.me && r.me.flag ? `<span class="flag">NICE TRY</span>` : ""}</div><div class="why">${showWhy && r.me ? esc(r.me.reason) : ""}${r.me && sc.bonusAnswer ? ` <b>${r.me.guess ? "Bonus guess " + esc(r.me.guess) + ": +" + (r.me.bonus || 0) : "No bonus guess"}</b>` : ""}</div><div class="num">${r.me ? "+" + (r.me.idea + r.me.answer + (r.me.bonus || 0)) : ""}</div><div class="tot">${r.tot}</div></div>`).join("")}</div>`;
 }
 function viewHtml() {
   if (S.g === null) return `<div class="center"><div class="big">Powerful Ideas &amp; Skills Game</div><p>${S.host ? "Press New game to begin." : "No game yet."}</p></div>`;
@@ -210,7 +223,7 @@ function viewHtml() {
   }
   if (revealed(n) && sc && sc.status === "done") {
     const b = sc.best && S.teams[sc.best] && S.answers[sc.best];
-    return `<h1>${esc(card ? card.title : "")}</h1>${lbHtml(sc, S.why)}${S.best && b ? `<div class="best"><b>Judge's favorite, ${esc(S.teams[sc.best].name)}:</b> “${esc(b.text)}”</div>` : ""}`;
+    return `<h1>${esc(card ? card.title : "")}</h1>${lbHtml(sc, S.why)}${sc.bonusAnswer ? `<div class="best"><b>Bonus answer:</b> ${esc(sc.bonusAnswer)}</div>` : ""}${S.best && b ? `<div class="best"><b>Judge's favorite, ${esc(S.teams[sc.best].name)}:</b> “${esc(b.text)}”</div>` : ""}`;
   }
   if (revealed(n) && sc && sc.status === "skipped") return `<h1>No points this round</h1>${lbHtml(null, false)}`;
   return `<div class="center"><div class="big">The judge is deliberating…</div><p>${esc(card ? card.title : "")}</p></div>`;
@@ -246,7 +259,7 @@ function bar() {
     const n = m.round, sc = S.scores[n], st = sc && sc.status;
     const pick = `<select data-pick>${CARDS.map((c) => { const used = m.rounds && Object.values(m.rounds).includes(c.id); return `<option value="${c.id}" ${c.id === S.pick ? "selected" : ""}>${esc(c.title)}${used ? " (played)" : ""}</option>`; }).join("")}</select>`;
     if (m.status === "lobby" || m.status === "between") h = pick + b("open", "Open this decision", "go", !Object.keys(S.teams).length) + (n ? b("final", "Final standings") : "");
-    else if (m.status === "open") h = b("lock", "Lock answers now", "go") + b("more", "+30 seconds");
+    else if (m.status === "open") h = b("lock", "Lock answers now", "go") + b("more", "+30 seconds") + b("drop", "Skip this decision", "warn");
     else if (m.status === "final") h = b("back", "Back to standings");
     else if (revealed(n)) h = b("next", "Next", "go") + (st === "done" ? b("why", S.why ? "Hide reasons" : "Show reasons") + (sc.best ? b("best", S.best ? "Hide favorite" : "Show judge's favorite") : "") : "") + b("final", "Final standings");
     else {
