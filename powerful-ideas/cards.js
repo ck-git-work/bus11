@@ -5,7 +5,7 @@
 // **two asterisks** make text bold. Blocks appear in order. A card with bonus: "..." gets a number box on the phones.
 
 export const SETTINGS = {
-  seconds: 360,        // time to answer
+  seconds: 300,        // time to answer
   warn: 30,            // the clock turns red with this many seconds left
   maxChars: 700,       // longest answer
   course: "Powerful Ideas & Skills Game",
