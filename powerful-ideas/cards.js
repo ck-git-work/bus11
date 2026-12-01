@@ -24,15 +24,15 @@ export const IDEAS = [
 export const CARDS = [
   {
     id: "parlay",
-    title: "Marcus’s Parlay",
+    title: "Donnie’s Parlay",
     blocks: [
-      { p: "Your cousin Marcus lives in Arizona, where sports betting apps are legal. He bets five-game parlays which means every pick has to be right for his bet to pay. Last night **he got 4 out of 5.** “So close!”" },
+      { p: "Your cousin Donnie lives in Arizona, where sports betting apps are legal. He bets five-game parlays which means every pick has to be right for his bet to pay. Last night **he got 4 out of 5.** “So close!”" },
       { p: "Tonight he wants you to split a $1,000 parlay. **“It’s compounding! Every win rolls into the next game. Your professor loves compounding.”**" },
       { p: "Each game uses a point spread, which is set to make the odds of winning the bet about a coin flip (50/50):" },
       { table: { head: ["Games you must get right", "$1,000 pays back"], rows: [["1", "$1,909"], ["2", "$3,645"], ["3", "$6,958"], ["5", "$25,359"]] } },
       { p: "The app keeps sending alerts to his phone with offers for parlays and he wants you to join in." },
     ],
-    question: "Is Marcus right that it’s compounding? Would you split it with him?",
+    question: "Is Donnie right that it’s compounding? Would you split it with him?",
   },
   {
     id: "cosign",
